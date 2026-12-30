@@ -1,0 +1,26 @@
+name: Image scan
+
+# Scans the image people actually run: the one published on Docker Hub, not
+# a fresh build. A vulnerability can appear without any commit here, and a
+# fix only reaches users with a new release, so this fails (and notifies)
+# when a fixable high or critical vulnerability is waiting for one.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  scan:
+    name: Scan the published image for fixable vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scan
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: poliuscorp/filesync:latest
+          fail-build: true
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table

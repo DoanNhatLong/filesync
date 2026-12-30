@@ -1,0 +1,19 @@
+{
+  "name": "filesync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:vendor": "esbuild scripts/pq-vendor-entry.js --bundle --format=esm --minify --outfile=web/js/vendors/pq.js",
+    "lint": "eslint .",
+    "test": "node --test --test-force-exit \"tests/js/*.test.mjs\"",
+    "test:coverage": "node --test --test-force-exit --experimental-test-coverage \"tests/js/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.1",
+    "@noble/post-quantum": "0.8.1",
+    "esbuild": "0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
+  }
+}

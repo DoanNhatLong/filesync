@@ -1,0 +1,66 @@
+services:
+  filesync:
+    image: poliuscorp/filesync
+    container_name: filesync-app
+    environment:
+      - SECRET_FILE=/keys/secret
+    volumes:
+      - keys:/keys:ro
+    ports:
+      - "80:80"
+    depends_on:
+      coturn:
+        condition: service_started
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  coturn:
+    image: coturn/coturn:4.19.2-alpine
+    container_name: filesync-coturn
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        secret=$$(cat /keys/secret) && exec turnserver \
+          --fingerprint \
+          --use-auth-secret \
+          --no-multicast-peers \
+          --no-tcp-relay \
+          --denied-peer-ip=0.0.0.0-0.255.255.255 \
+          --denied-peer-ip=10.0.0.0-10.255.255.255 \
+          --denied-peer-ip=100.64.0.0-100.127.255.255 \
+          --denied-peer-ip=127.0.0.0-127.255.255.255 \
+          --denied-peer-ip=169.254.0.0-169.254.255.255 \
+          --denied-peer-ip=172.16.0.0-172.31.255.255 \
+          --denied-peer-ip=192.0.0.0-192.0.0.255 \
+          --denied-peer-ip=192.168.0.0-192.168.255.255 \
+          --denied-peer-ip=198.18.0.0-198.19.255.255 \
+          --denied-peer-ip=::1 \
+          --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff \
+          --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff \
+          --no-tls \
+          --log-file=stdout \
+          --realm=${TURN_REALM:-filesync} \
+          --static-auth-secret="$$secret" \
+          --listening-port=3478 \
+          --min-port=50000 \
+          --max-port=50100
+    volumes:
+      - keys:/keys:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    # Host networking instead of ports: publishing 50000-50100 starts ~200 docker-proxy
+    # processes, which exhausts memory on small servers.
+    network_mode: host
+    restart: unless-stopped
+
+  init:
+    image: poliuscorp/filesync
+    container_name: filesync-init
+    command: python3 api/init_secret.py
+    volumes:
+      - keys:/keys
+
+volumes:
+  keys:

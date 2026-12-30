@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+  <title>FileSync · Diagnostics</title>
+  <meta charset="utf-8" />
+  <meta name="google" content="notranslate" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="/css/diagnostics.css">
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="page">
+      <img src="assets/icon.png" alt="FileSync" />
+      <div class="titles">
+        <h1>Diagnostics</h1>
+        <p>Connection &amp; transfer self-check</p>
+      </div>
+    </header>
+    <p class="lead">Open this page in the browser that's having trouble. It checks whether this device can send and receive files, and explains anything that needs attention. Share the report at the bottom with support.</p>
+
+    <div id="localhost-notice" class="notice">
+      <div class="notice-icon">⚠️</div>
+      <div>
+        <strong>You're testing from <code>localhost</code>.</strong>
+        The STUN/TURN results below are <strong>not representative</strong> of what your users will see —
+        some browsers (notably Firefox) restrict ICE gathering for loopback addresses as a privacy
+        measure. This is intended browser behavior, not a FileSync bug.
+        <br><br>
+        To check what your users actually experience, open this page at the same address they use —
+        your LAN IP (e.g. <code>http://192.168.x.x/diagnostics</code>) or your domain. The
+        <strong>Signaling server</strong> probe below is authoritative from any URL.
+      </div>
+    </div>
+
+    <!-- Overall verdict -->
+    <div id="overall-status" class="hero hero--wait">
+      <div class="hero-icon" id="overall-icon">⏳</div>
+      <div>
+        <p class="hero-title" id="overall-title">Running diagnostics…</p>
+        <p class="hero-sub" id="overall-sub">Checking this browser's transfer capabilities.</p>
+      </div>
+    </div>
+
+    <!-- Capabilities -->
+    <section>
+      <div class="section-head"><h2>Browser capabilities</h2></div>
+      <div class="card pad">
+        <div class="row"><span>Secure context (HTTPS or localhost)</span><span id="cap-secure"></span></div>
+        <div class="row"><span>WebRTC (peer connections)</span><span id="cap-webrtc"></span></div>
+        <div class="row"><span>Service Worker API</span><span id="cap-sw-api"></span></div>
+        <div class="row"><span>Service Worker registered &amp; active</span><span id="cap-sw-active"></span></div>
+        <div class="row"><span>File System Access API</span><span id="cap-fs"></span></div>
+        <div class="row"><span>Streaming downloads (ReadableStream)</span><span id="cap-streams"></span></div>
+      </div>
+    </section>
+
+    <!-- Sink -->
+    <section>
+      <div class="section-head">
+        <h2>File-saving method</h2>
+        <p>How received files are written to disk. FileSync picks the best option this browser supports, in priority order — the highlighted row is the one in use.</p>
+      </div>
+      <div class="card" id="sink-tier-list"></div>
+      <div class="explain" id="sink-explain"></div>
+    </section>
+
+    <!-- Connectivity -->
+    <section>
+      <div class="section-head">
+        <h2>Connectivity (STUN / TURN)</h2>
+        <p>Whether this device can discover its public address and reach the relay used when a direct peer-to-peer path isn't possible.</p>
+      </div>
+      <div class="card">
+        <p id="ip" class="status-line">⏳ Detecting public IP…</p>
+        <p id="stun" class="status-line">⏳ Checking STUN server…</p>
+        <p id="turn" class="status-line">⏳ Checking TURN server…</p>
+      </div>
+      <div class="explain" id="err"></div>
+    </section>
+
+    <!-- Signaling -->
+    <section>
+      <div class="section-head">
+        <h2>Signaling server</h2>
+        <p>Verifies the WebSocket server is reachable and that relay candidates from Docker-internal addresses are rewritten in transit to other peers.</p>
+      </div>
+      <div class="card">
+        <p id="signal-ws" class="status-line">⏳ Connecting to signaling server…</p>
+        <p id="signal-rewrite" class="status-line">⏳ Testing ICE candidate rewriting…</p>
+      </div>
+    </section>
+
+    <!-- Share -->
+    <section>
+      <div class="section-head">
+        <h2>Share with support</h2>
+        <p>Copy this report into your bug report or message to the FileSync maintainer.</p>
+      </div>
+      <div class="share-bar">
+        <button id="copy-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          Copy diagnostics
+        </button>
+        <span id="copy-status"></span>
+      </div>
+      <pre id="diagnostics-json">Generating…</pre>
+    </section>
+
+    <footer class="page">
+      <a href="/">← Back to FileSync</a>
+    </footer>
+  </div>
+
+  <script type="module" src="js/diagnostics.js"></script>
+
+</body>
+</html>
