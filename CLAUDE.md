@@ -10,6 +10,15 @@ FileSync (upstream: github.com/polius/filesync, MIT) is a self-hosted, browser-t
 - Backend: FastAPI in `api/` (`/api/health` and the `/ws` signaling socket). No database, all state is in memory.
 - Runtime: one Docker image (nginx + uvicorn, started by `docker/entrypoint.sh`) plus a separate coturn container.
 
+## Usage goal of this copy
+
+This copy is for **local use only**: sending **large files** from this Windows PC to a phone or other devices on the same network, by scanning the room QR code.
+
+- Do not spend effort on deployment or production concerns (public server, domain, `docker-compose-ssl.yml`, releases, Docker Hub, CI) unless asked.
+- Judge changes by large-file transfers on a LAN.
+- Open the app on the PC through its LAN IP, not `localhost`: the QR link is built from `location.origin`.
+- Known limitation for large files: plain `http://<LAN IP>` is not a secure context, so the receiver falls back to the in-memory `blob` sink (`web/js/app/sink.js`) and holds the whole file in RAM. Streaming to disk on the receiving device needs HTTPS, even locally.
+
 ## Commands
 
 ```bash
@@ -27,16 +36,21 @@ ruff check api tests
 python -m pytest tests -q
 python -m pytest tests/test_ws.py -q -k "<name>"
 
-# Full stack: tag as the compose image so the local build is used instead of Docker Hub
-docker build -t poliuscorp/filesync .
-docker compose -f deploy/docker-compose.yml up -d --wait     # http://localhost
-docker compose -f deploy/docker-compose.yml down -v
+# Run the app (Kiri). Rebuild with the same command after changing code.
+docker compose -f compose.local.yml up -d --build --wait    # http://<PC LAN IP>:8088
+docker compose -f compose.local.yml down
 
-# E2E (needs the stack running)
+# E2E (needs the app running)
 cd e2e && npm ci && npx playwright install chromium
-node run.mjs --smoke --base-url=http://localhost --size=20M
-node security.mjs --base-url=http://localhost
+node run.mjs --smoke --base-url=http://localhost:8088 --size=20M
+node security.mjs --base-url=http://localhost:8088
 ```
+
+## Local environment
+
+- The container engine is **Kiri** (WSL2), not Docker Desktop. The `docker` CLI and `docker compose` already target it through the `kiri` context.
+- Use `compose.local.yml`, not `deploy/docker-compose.yml`: it builds from source, publishes port 8088 (override with `FILESYNC_PORT`; 8080 is taken on this PC) and has no coturn, because host networking under WSL2 is the VM rather than Windows. Devices must therefore be on the same network and able to reach each other directly.
+- Other containers on this Kiri engine belong to other projects; leave them alone.
 
 The frontend opens the socket at `location.host/ws`, so running uvicorn alone does not give a working app; use the Docker stack to try it in a browser. See `e2e/README.md` for the matrix, the interruption harness, and why relay-forced (`turn`) tests fail against a localhost stack.
 
@@ -76,4 +90,3 @@ The frontend opens the socket at `location.host/ws`, so running uvicorn alone do
 - `web/js/vendors/` is committed, generated or third-party code. Do not edit by hand.
 - Python version must match between `.python-version` and the `Dockerfile` (CI checks it).
 - Shell scripts need LF line endings. This clone sets `core.autocrlf=false` for that reason.
-- `deploy/docker-compose.yml` and `docker-compose-ssl.yml` duplicate the coturn config; change both.

@@ -1,0 +1,32 @@
+# Local LAN setup for Kiri (WSL2). Start with:
+#   docker compose -f compose.local.yml up -d --build --wait
+#
+# No coturn: both devices are on the same network and connect directly. The upstream
+# TURN service relies on host networking, which under WSL2 is the VM and not Windows.
+
+name: filesync
+
+services:
+  filesync:
+    build: .
+    image: filesync-local
+    environment:
+      - SECRET_FILE=/keys/secret
+    volumes:
+      - keys:/keys:ro
+    ports:
+      - "${FILESYNC_PORT:-8088}:80"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  init:
+    image: filesync-local
+    build: .
+    command: python3 api/init_secret.py
+    volumes:
+      - keys:/keys
+
+volumes:
+  keys:
